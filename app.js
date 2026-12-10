@@ -56,14 +56,21 @@ function toggleHabit(id,k){const a=S.log[k]||(S.log[k]=[]);const i=a.indexOf(id)
 function todayTasks(){const k=dk(new Date());return S.tasks.filter(t=>!t.project||true).filter(t=>t.date===k||(t.date<k&&!t.done)||(!t.date&&!t.done))}
 function taskRow(t){const p=S.projects.find(p=>p.id===t.project);return `<div class="item ${t.done?'done':''}"><div class="c" data-act="tt" data-id="${t.id}"></div>${IC(p?'📁':'✅')}<div class="ti">${esc(t.title)}${p?`<small>${esc(p.name)}</small>`:''}</div><button class="x" data-act="dt" data-id="${t.id}" aria-label="حذف">×</button></div>`}
 function habitChips(){const k=dk(new Date()),done=dayHabits(k);return `<div class="chips">${S.habits.map(h=>`<div class="chip ${done.includes(h.id)?'on':''}" data-act="th" data-id="${h.id}"><span class="c"></span>${esc(h.icon)} ${esc(h.name)}</div>`).join('')||'<div class="empty">مفيش عادات. ضيف من الإعدادات.</div>'}</div>`}
+function skyPhase(now,t){const h=now.getHours()+now.getMinutes()/60, rise=t.sunrise,set=t.maghrib, valid=Number.isFinite(rise)&&Number.isFinite(set)&&rise>0&&rise<12&&set>12&&set<24;return h<(valid?rise:6)||h>=(valid?set:18)?'night':h<11?'morning':'day'}
+function skyArt(phase){
+ const cloud='<path d="M-8 115c20-24 50-24 70-8 11-14 32-14 46-3 11-6 33-1 40 15H-8z"/><path d="M147 53c6-11 21-13 28-6 5-5 13-3 17 4 9-2 14 2 19 8h-64z"/>';
+ const sun='<circle cx="54" cy="74" r="29" fill="#ffe8a6"/><g stroke="#ffecd1" stroke-width="2.2" stroke-linecap="round"><path d="M54 32V25m0 98v-7M12 74H5m98 0h-7M24 43l-5-5m70 72-5-5m0-62 5-5m-70 72 5-5"/></g>';
+ const moon='<path d="M65 30a32 32 0 1 0 26 43A33 33 0 0 1 65 30Z" fill="#ffe4a5"/><g fill="#ffedbc"><path d="M110 30l2.6 9.4L122 42l-9.4 2.6L110 54l-2.6-9.4L98 42l9.4-2.6zm-91 5 1.7 5.3L26 42l-5.3 1.7L19 49l-1.7-5.3L12 42l5.3-1.7zm116 56 1.7 5.3L142 98l-5.3 1.7L135 105l-1.7-5.3L128 98l5.3-1.7z"/><circle cx="50" cy="17" r="1.4"/><circle cx="153" cy="51" r="1.9"/><circle cx="19" cy="89" r="1.5"/><circle cx="111" cy="75" r="1.3"/></g>';
+ return `<div class="sky-scene" aria-hidden="true"><svg viewBox="0 0 210 154" fill="none" focusable="false">${phase==='night'?moon:sun}<g fill="${phase==='night'?'#91add8':'#fff9e4'}" opacity="${phase==='night'?'.15':'.4'}">${cloud}</g></svg></div>`
+}
 function vToday(){
- const now=new Date(),h=now.getHours(),greet=h<12?'صباح الخير':'مساء الخير',np=nextPrayer(now),t=np.t,hj=hijri(now);
+ const now=new Date(),h=now.getHours(),greet=h<12?'صباح الخير':'مساء الخير',np=nextPrayer(now),t=np.t,hj=hijri(now),sky=skyPhase(now,t);
  const dt=now.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
  const left=Math.floor(np.left),lm=Math.round((np.left-left)*60);
  const lt=left?`${left} س و ${lm} د`:`${lm} د`;
  const done=dayHabits(dk(now)).filter(id=>S.habits.some(x=>x.id===id)).length,tt=todayTasks(),td=tt.filter(x=>x.done).length;
  const pct=(a,b)=>b?Math.round(a/b*100):0;
- return `<div class="hero"><div class="t"><div><div class="hi">${h<12?'☀️':'🌙'} ${greet}${S.name?' يا '+esc(S.name):''}</div><h2>${dt}</h2><div class="hj">${hj.text} · <span data-act="locsheet" style="cursor:pointer;text-decoration:underline dotted">📍 ${locLabel()}</span></div></div><div class="dayno"><b>${hj.day}</b><span>من الشهر الهجري</span></div></div>
+ return `<div class="hero sky-${sky}" data-sky="${sky}">${skyArt(sky)}<div class="t"><div><div class="hi">${sky==='night'?'🌙':'☀️'} ${greet}${S.name?' يا '+esc(S.name):''}</div><h2>${dt}</h2><div class="hj">${hj.text} · <span data-act="locsheet" style="cursor:pointer;text-decoration:underline dotted">📍 ${locLabel()}</span></div></div><div class="dayno"><b>${hj.day}</b><span>من الشهر الهجري</span></div></div>
  <div class="pr">${PN.map(([k,n])=>`<div class="${np.k===k?'next':''}"><span class="pi">${PI[k]}</span>${n}<b>${ft(t[k])}</b><button class="pc ${isPrayed(dk(now),k)?'on':prayerStatus(dk(now),k)===-1?'miss':''}" data-act="pray" data-k="${dk(now)}" data-p="${k}" aria-pressed="${isPrayed(dk(now),k)}" aria-label="صليت ${n}"></button></div>`).join('')}</div>
  <div class="nx"><span>🕌 ${np.n==='فجر بكرة'?'فجر بكرة':'الجاية: '+np.n}</span><span>⏳ فاضل <span class="gold">${lt}</span></span></div></div>
  <div class="stats"><div class="stat">${IC('✅','big')}<b>${td}/${tt.length}</b><span>مهام النهاردة</span><div class="bar"><i style="width:${pct(td,tt.length)}%"></i></div></div><div class="stat">${IC('⭐','big')}<b>${done}/${S.habits.length}</b><span>عادات النهاردة</span><div class="bar"><i style="width:${pct(done,S.habits.length)}%"></i></div></div><div class="stat">${IC('🔥','big')}<b>${longestStreak()}</b><span>أطول سلسلة أيام</span><div class="bar"><i style="width:${Math.min(100,longestStreak()*10)}%"></i></div></div></div>
