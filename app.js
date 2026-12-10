@@ -1,4 +1,4 @@
-const LAT=29.3375,LNG=47.6581,TZ=3;
+const JAHRA={lat:29.3375,lng:47.6581};
 const DEFAULT_HABITS=[['قرآن','📖'],['ذكر','📿'],['إسباني ٣٠ دقيقة','🗣️'],['إنجليزي — شادونج','🎧'],['مذاكرة','📚'],['مشي','🚶'],['نوم قبل ١٢','😴']];
 const IC=(e,c)=>`<span class="ic ${c||''}">${e}</span>`;
 const PI={fajr:'🌅',dhuhr:'☀️',asr:'🌤️',maghrib:'🌇',isha:'🌙'};
@@ -9,11 +9,14 @@ const KEY='hayati.v1';
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const fresh=()=>({v:1,name:'أحمد',accent:COLORS[0],font:'cairo',size:16,habits:DEFAULT_HABITS.map(([n,i])=>({id:uid(),name:n,icon:i})),log:{},tasks:[],projects:[],work:[]});
+const fresh=()=>({v:1,name:'أحمد',accent:COLORS[0],font:'cairo',size:16,habits:DEFAULT_HABITS.map(([n,i])=>({id:uid(),name:n,icon:i})),log:{},prayed:{},trackStart:dk(new Date()),loc:{mode:'fixed',lat:JAHRA.lat,lng:JAHRA.lng,ts:0},method:'ummalqura',tasks:[],projects:[],work:[]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.habits.forEach(h=>{if(!h.icon)h.icon='⭐'});
+if(!S.prayed)S.prayed={};if(!S.trackStart)S.trackStart=Object.keys(S.prayed).sort()[0]||dk(new Date());if(!S.loc)S.loc={mode:'fixed',lat:JAHRA.lat,lng:JAHRA.lng,ts:0};if(!S.method)S.method='ummalqura';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+save();
+let fixBusy=false;
 let view='today',openProject=null,editHabits=false;
 const $=s=>document.querySelector(s);
 function applyTheme(){const r=document.documentElement.style;r.setProperty('--accent',S.accent);r.setProperty('--font',FONTS[S.font][0]+(FONTS[S.font][0].includes(',')?'':",'Segoe UI',system-ui,sans-serif"));r.setProperty('--fs',S.size+'px')}
@@ -26,7 +29,19 @@ const ICON={
  more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'};
 const TABS=[['today','النهاردة'],['tasks','المهام'],['projects','المشاريع'],['habits','العادات'],['work','الشغل'],['more','المزيد']];
 const ft=h=>{let m=Math.round(h*60);const H=Math.floor(m/60)%24,M=m%60;return ((H%12)||12)+':'+String(M).padStart(2,'0')+(H<12?'ص':'م')};
-function times(d){const r=PT.compute(d,LAT,LNG,TZ);return r}
+function isRamadan(d){try{return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{month:'numeric'}).format(d)==='9'}catch(e){return false}}
+function times(d){return PT.compute(d,S.loc.lat,S.loc.lng,(S.loc.mode==='auto'?-d.getTimezoneOffset()/60:3),S.method,isRamadan(d))}
+function locLabel(){return S.loc.mode==='auto'?'موقعك الحالي':'الجهراء'}
+function getFix(cb,err){if(!navigator.geolocation){err&&err('الجهاز مش بيدعم تحديد الموقع');return}navigator.geolocation.getCurrentPosition(p=>{S.loc={mode:'auto',lat:p.coords.latitude,lng:p.coords.longitude,ts:Date.now()};save();cb&&cb()},e=>{err&&err(e.code===1?'مفيش إذن للموقع. فعّله من إعدادات الموبايل.':'مقدرتش أحدد الموقع. جرب تاني.')},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}
+function autoRefreshLoc(){if(fixBusy||S.loc.mode!=='auto'||Date.now()-S.loc.ts<600000)return;fixBusy=true;getFix(()=>{fixBusy=false;if(view==='today'&&!$('#sheet').classList.contains('show'))render()},()=>{fixBusy=false})}
+const PKEYS=['fajr','dhuhr','asr','maghrib','isha'];
+const prayerStatus=(k,p)=>S.prayed[k]?.[p];
+const isPrayed=(k,p)=>prayerStatus(k,p)===1;
+function savePrayer(k,p,status){if(k<S.trackStart||k>dk(new Date())||!PKEYS.includes(p))return;const row=S.prayed[k]||(S.prayed[k]={});if(status)row[p]=status;else delete row[p];save();render()}
+function togglePrayer(k,p){savePrayer(k,p,isPrayed(k,p)?0:1)}
+function prayerEntry(k,p){const n=PN.find(x=>x[0]===p)?.[1];if(!n)return;sheet(`<h3>${IC(PI[p])}${n} <small>${k}</small></h3><div class="row"><button class="btn" data-act="prstatus" data-k="${k}" data-p="${p}" data-s="1">صليت</button><button class="btn ghost" data-act="prstatus" data-k="${k}" data-p="${p}" data-s="-1">ما صليتش</button><button class="btn ghost" data-act="prstatus" data-k="${k}" data-p="${p}" data-s="0">مسح التسجيل</button></div><div class="row"><button class="btn ghost" data-act="close">إغلاق</button></div>`)}
+function startOfWeek(k){const d=k?new Date(k+'T00:00:00'):new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+1)%7);return d}
+function weekStart(off){const d=startOfWeek();d.setDate(d.getDate()+off*7);return d}
 function nextPrayer(now){
  const t=times(now),cur=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
  for(const [k,n] of PN){if(t[k]>cur)return{k,n,left:t[k]-cur,t}}
@@ -48,12 +63,26 @@ function vToday(){
  const lt=left?`${left} س و ${lm} د`:`${lm} د`;
  const done=dayHabits(dk(now)).filter(id=>S.habits.some(x=>x.id===id)).length,tt=todayTasks(),td=tt.filter(x=>x.done).length;
  const pct=(a,b)=>b?Math.round(a/b*100):0;
- return `<div class="hero"><div class="t"><div><div class="hi">${h<12?'☀️':'🌙'} ${greet}${S.name?' يا '+esc(S.name):''}</div><h2>${dt}</h2><div class="hj">${hj.text}${' · الجهراء'}</div></div><div class="dayno"><b>${hj.day}</b><span>من الشهر الهجري</span></div></div>
- <div class="pr">${PN.map(([k,n])=>`<div class="${np.k===k?'next':''}"><span class="pi">${PI[k]}</span>${n}<b>${ft(t[k])}</b></div>`).join('')}</div>
+ return `<div class="hero"><div class="t"><div><div class="hi">${h<12?'☀️':'🌙'} ${greet}${S.name?' يا '+esc(S.name):''}</div><h2>${dt}</h2><div class="hj">${hj.text} · <span data-act="locsheet" style="cursor:pointer;text-decoration:underline dotted">📍 ${locLabel()}</span></div></div><div class="dayno"><b>${hj.day}</b><span>من الشهر الهجري</span></div></div>
+ <div class="pr">${PN.map(([k,n])=>`<div class="${np.k===k?'next':''}"><span class="pi">${PI[k]}</span>${n}<b>${ft(t[k])}</b><button class="pc ${isPrayed(dk(now),k)?'on':prayerStatus(dk(now),k)===-1?'miss':''}" data-act="pray" data-k="${dk(now)}" data-p="${k}" aria-pressed="${isPrayed(dk(now),k)}" aria-label="صليت ${n}"></button></div>`).join('')}</div>
  <div class="nx"><span>🕌 ${np.n==='فجر بكرة'?'فجر بكرة':'الجاية: '+np.n}</span><span>⏳ فاضل <span class="gold">${lt}</span></span></div></div>
  <div class="stats"><div class="stat">${IC('✅','big')}<b>${td}/${tt.length}</b><span>مهام النهاردة</span><div class="bar"><i style="width:${pct(td,tt.length)}%"></i></div></div><div class="stat">${IC('⭐','big')}<b>${done}/${S.habits.length}</b><span>عادات النهاردة</span><div class="bar"><i style="width:${pct(done,S.habits.length)}%"></i></div></div><div class="stat">${IC('🔥','big')}<b>${longestStreak()}</b><span>أطول سلسلة أيام</span><div class="bar"><i style="width:${Math.min(100,longestStreak()*10)}%"></i></div></div></div>
  <div class="sec"><h3>${IC('⭐')}عادات النهاردة</h3><a data-act="go" data-v="habits">الكل</a></div>${habitChips()}
- <div class="sec"><h3>${IC('✅')}مهام النهاردة</h3><a data-act="go" data-v="tasks">الكل</a></div><div class="list">${tt.map(taskRow).join('')||'<div class="empty">مفيش مهام النهاردة. دوس + لإضافة مهمة.</div>'}</div>`}
+ <div class="sec"><h3>${IC('✅')}مهام النهاردة</h3><a data-act="go" data-v="tasks">الكل</a></div><div class="list">${tt.map(taskRow).join('')||'<div class="empty">مفيش مهام النهاردة. دوس + لإضافة مهمة.</div>'}</div>${prayerCard()}`}
+let pweek=0;
+function prayerCard(){
+ const ws=weekStart(pweek),now=new Date(),today=dk(now),cur=now.getHours()+now.getMinutes()/60;
+ const nm=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+ let tot=0,done=0,missed=0,rows='';
+ for(let i=0;i<7;i++){const d=new Date(ws);d.setDate(d.getDate()+i);const k=dk(d);const active=k>=S.trackStart&&k<=today,tt=active?times(d):null;let dd=0,dn=0,cells='';
+  for(const [p] of nm){const passed=active&&(k<today||tt[p]<=cur);const on=active&&isPrayed(k,p),miss=active&&prayerStatus(k,p)===-1;if(passed||on||miss)dn++;if(on)dd++;if(miss)missed++;
+   cells+=`<td><button class="pc sm ${on?'on':miss?'miss':passed?'unlogged':''}" data-act="${passed||miss?'prentry':'pray'}" data-k="${k}" data-p="${p}" aria-label="${PN.find(x=>x[0]===p)[1]} ${k}" aria-pressed="${on}" ${active?'':'disabled'}></button></td>`}
+  tot+=dn;done+=dd;
+  const dl=d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'short',day:'numeric'});
+  rows+=`<tr class="${k===today?'tdy':''}"><th>${dl}</th>${cells}<td class="sum">${active?dd+'/'+dn:'·'}</td></tr>`}
+ const unlogged=Math.max(0,tot-done-missed);
+ const rl=ws.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'short'});const we=new Date(ws);we.setDate(we.getDate()+6);
+ return `<div class="sec"><h3>${IC('🕌')}صلواتي</h3><span class="tag">${done} من ${tot}</span></div><div class="pcard"><div class="pnav"><button class="x" style="color:var(--ink)" data-act="pw" data-d="-1" ${dk(weekStart(pweek-1))<dk(startOfWeek(S.trackStart))?'disabled style="opacity:.3"':''}>›</button><span>${rl} - ${we.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'short'})}${pweek===0?' (الأسبوع ده)':''}</span><button class="x" style="color:var(--ink)" data-act="pw" data-d="1" ${pweek>=0?'disabled style="opacity:.3"':''}>‹</button></div><table class="pt"><thead><tr><th></th>${nm.map(([,n])=>`<th>${n}</th>`).join('')}<th>المجموع</th></tr></thead><tbody>${rows}</tbody></table><div class="ptot"><span>✅ صليت <b>${done}</b></span><span>❌ ما صليتش <b>${missed}</b></span><span>◯ مش متسجلة <b>${unlogged}</b></span></div><p class="hint">دوس على الدايرة بعد دخول وقت الصلاة عشان تختار صليت أو ما صليتش. البرتقاني يعني مش متسجلة، والأحمر يعني سجلت إنك ما صليتش. الحساب من أول يوم تتبّع.</p></div>`}
 function vTasks(){const open=S.tasks.filter(t=>!t.done),dn=S.tasks.filter(t=>t.done);return `<div class="sec"><h3>${IC('✅')}كل المهام</h3><span class="tag">${open.length} مفتوحة</span></div><div class="list">${open.map(taskRow).join('')||'<div class="empty">مفيش مهام مفتوحة.</div>'}</div>${dn.length?`<div class="sec"><h3>${IC('🎉')}تمت</h3></div><div class="list">${dn.map(taskRow).join('')}</div>`:''}`}
 function vProjects(){
  if(openProject){const p=S.projects.find(x=>x.id===openProject);if(!p){openProject=null;return vProjects()}const ts=S.tasks.filter(t=>t.project===p.id);return `<div class="sec"><h3>${IC('📁')}${esc(p.name)}</h3><a data-act="back">رجوع</a></div><div class="list">${ts.map(taskRow).join('')||'<div class="empty">مفيش مهام في المشروع. دوس + لإضافة مهمة.</div>'}</div><div class="row" style="margin-top:18px"><button class="btn ghost" data-act="dp" data-id="${p.id}">حذف المشروع</button></div>`}
@@ -66,7 +95,7 @@ function vWork(){const w=S.work;const g=s=>w.filter(x=>x.status===s);const row=x
  return `<div class="sec"><h3>${IC('💼')}الشغل</h3><span class="tag">${w.filter(x=>x.status!=='done').length} مفتوحة</span></div><div class="list">${[...g('doing'),...g('todo')].map(row).join('')||'<div class="empty">مفيش شغل مفتوح. دوس + لإضافة بند.</div>'}</div>${g('done').length?`<div class="sec"><h3>${IC('🎉')}خلص</h3></div><div class="list">${g('done').map(row).join('')}</div>`:''}<p style="color:var(--mut);font-size:.85em;margin-top:14px">دوس على الدايرة عشان تغير الحالة: جديد ← شغال فيه ← خلص.</p>`}
 function vMore(){return `<div class="sec"><h3>${IC('✨')}المزيد</h3></div><div class="list"><div class="item" data-act="settings" style="cursor:pointer">${IC('⚙️')}<div class="ti">الإعدادات<small>اللون والخط والعادات</small></div></div><div class="item" data-act="backup" style="cursor:pointer">${IC('💾')}<div class="ti">نسخة احتياطية<small>تصدير واستيراد بياناتك</small></div></div></div><p style="color:var(--mut);font-size:.85em;margin-top:18px">بياناتك محفوظة على الموبايل ده بس. خد نسخة احتياطية من وقت للتاني.</p>`}
 const VIEWS={today:vToday,tasks:vTasks,projects:vProjects,habits:vHabits,work:vWork,more:vMore};
-function render(){applyTheme();$('#app').innerHTML=`<header class="top"><div class="round" data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><h1><small>نظام شخصي</small><span class="dot"></span>حياتي</h1></header><main>${VIEWS[view]()}</main>${view==='more'?'':'<button class="fab" data-act="add" aria-label="إضافة">+</button>'}<nav>${TABS.map(([v,n])=>`<button class="${view===v?'on':''}" data-act="go" data-v="${v}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${n}</button>`).join('')}</nav>`}
+function render(){applyTheme();$('#app').innerHTML=`<header class="top"><div class="round" data-act="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><h1><small>نظام شخصي</small><span class="dot"></span>حياتي</h1>${view==='more'?'':'<button class="round addtop" data-act="add" aria-label="إضافة">+</button>'}</header><main>${VIEWS[view]()}</main><nav>${TABS.map(([v,n])=>`<button class="${view===v?'on':''}" data-act="go" data-v="${v}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${n}</button>`).join('')}</nav>`}
 function sheet(html){const s=$('#sheet');s.innerHTML=`<div class="in">${html}</div>`;s.classList.add('show')}
 function closeSheet(){$('#sheet').classList.remove('show')}
 function addSheet(){
@@ -76,14 +105,25 @@ function settingsSheet(){
  sheet(`<h3>${IC('⚙️')}الإعدادات</h3><div class="lbl">👤 الاسم</div><input class="inp" id="nm" value="${esc(S.name)}" placeholder="اسمك"><div class="lbl">🎨 اللون</div><div class="row">${COLORS.map(c=>`<div class="sw ${S.accent===c?'on':''}" style="background:${c}" data-act="color" data-c="${c}"></div>`).join('')}<input type="color" value="${S.accent}" data-act="colorpick" style="width:42px;height:42px;border:0;padding:0;background:none"></div>
  <div class="lbl">🔤 الخط</div><div class="row">${Object.entries(FONTS).map(([k,v])=>`<div class="opt ${S.font===k?'on':''}" data-act="font" data-f="${k}">${v[1]}</div>`).join('')}</div>
  <div class="lbl">🔎 حجم الخط</div><div class="row">${[[14,'صغير'],[16,'عادي'],[18,'كبير'],[20,'كبير جدا']].map(([n,l])=>`<div class="opt ${S.size===n?'on':''}" data-act="size" data-n="${n}">${l}</div>`).join('')}</div>
+ <div class="lbl">📍 الموقع وطريقة الحساب</div><div class="row"><div class="opt" data-act="locsheet">${S.loc.mode==='auto'?'موقعي الحالي':'الجهراء'}</div></div><div class="row">${Object.entries(PT.METHODS).map(([k,v])=>`<div class="opt ${S.method===k?'on':''}" data-act="meth" data-m="${k}">${v.name}</div>`).join('')}</div>
  <div class="lbl">⭐ العادات</div><div class="list">${S.habits.map((h,i)=>`<div class="item"><input class="inp ei" style="margin:0" value="${esc(h.icon)}" data-act="hi" data-id="${h.id}" maxlength="4"><input class="inp" style="margin:0;flex:1" value="${esc(h.name)}" data-act="hn" data-id="${h.id}"><button class="x" style="color:var(--ink)" data-act="hu" data-i="${i}">↑</button><button class="x" data-act="hd" data-id="${h.id}">×</button></div>`).join('')}</div><div class="row" style="margin-top:10px"><input class="inp" id="nh" placeholder="عادة جديدة" style="flex:1;margin:0"><button class="btn" data-act="ah">إضافة</button></div>
  <div class="row" style="margin-top:18px"><button class="btn" data-act="close">تم</button></div>`)}
+function locSheet(){sheet(`<h3>${IC('📍')}الموقع</h3><p style="color:var(--mut)">مواقيت الصلاة بتتحسب على الموبايل حسب مكانك. موقعك بيفضل على جهازك ومش بيتبعت لأي حد.</p><div class="row"><button class="btn" data-act="locnow">حدد موقعي الآن</button><button class="btn ghost" data-act="locfixed">الجهراء (ثابت)</button></div><p id="lmsg" style="color:var(--mut)">دلوقتي: ${S.loc.mode==='auto'?'موقعك الحالي'+(S.loc.ts?' (اتحدث '+new Date(S.loc.ts).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})+')':''):'الجهراء'}</p><div class="row"><button class="btn ghost" data-act="close">إغلاق</button></div>`)}
 function backupSheet(){sheet(`<h3>${IC('💾')}نسخة احتياطية</h3><div class="row"><button class="btn" data-act="export">تحميل ملف</button><button class="btn ghost" data-act="copy">نسخ النص</button></div><div class="lbl">استيراد</div><textarea class="inp" id="imp" placeholder="الصق نص النسخة هنا"></textarea><div class="row"><button class="btn" data-act="import">استيراد من النص</button><label class="btn ghost">من ملف<input type="file" id="file" accept=".json,application/json" hidden></label></div><p id="msg" style="color:var(--mut)"></p><div class="row"><button class="btn ghost" data-act="close">إغلاق</button></div>`)}
-function doImport(txt){try{const d=JSON.parse(txt);if(!d||!Array.isArray(d.habits)||typeof d.log!=='object')throw 0;S=Object.assign(fresh(),d);save();render();closeSheet()}catch(e){const m=$('#msg');if(m)m.textContent='النص ده مش نسخة صحيحة.'}}
+function backupText(){const {loc,...rest}=S;return JSON.stringify(rest)}
+function doImport(txt){try{const d=JSON.parse(txt);if(!d||!Array.isArray(d.habits)||typeof d.log!=='object')throw 0;const n=Object.assign(fresh(),d);if(!n.prayed||typeof n.prayed!=='object'||!n.log||typeof n.log!=='object'||!FONTS[n.font]||!Array.isArray(n.tasks)||!Array.isArray(n.projects)||!Array.isArray(n.work))throw 0;n.prayed=d.prayed||{};n.trackStart=d.trackStart||Object.keys(n.prayed).sort()[0]||dk(new Date());n.loc=S.loc;n.habits.forEach(h=>{if(!h.icon)h.icon='⭐'});S=n;save();pweek=0;render();closeSheet()}catch(e){const m=$('#msg');if(m)m.textContent='النص ده مش نسخة صحيحة.'}}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el){if(e.target.id==='sheet')closeSheet();return}
  const a=el.dataset.act,id=el.dataset.id,k=dk(new Date());
  const A={
+  prentry:()=>prayerEntry(el.dataset.k,el.dataset.p),
+  prstatus:()=>{savePrayer(el.dataset.k,el.dataset.p,+el.dataset.s);closeSheet()},
+  pray:()=>togglePrayer(el.dataset.k,el.dataset.p),
+  pw:()=>{pweek=Math.min(0,pweek+ +el.dataset.d);render()},
+  locsheet:locSheet,
+  locnow:()=>{const m=$('#lmsg');m.textContent='بحدد موقعك...';getFix(()=>{closeSheet();render()},t=>{m.textContent=t})},
+  locfixed:()=>{S.loc={mode:'fixed',lat:JAHRA.lat,lng:JAHRA.lng,ts:0};save();closeSheet();render()},
+  meth:()=>{S.method=el.dataset.m;save();render();settingsSheet()},
   go:()=>{view=el.dataset.v;openProject=null;render();scrollTo(0,0)},
   th:()=>toggleHabit(id,k),
   tt:()=>{const t=S.tasks.find(x=>x.id===id);t.done=!t.done;save();render()},
@@ -106,8 +146,8 @@ document.addEventListener('click',e=>{
   hd:()=>{S.habits=S.habits.filter(x=>x.id!==id);save();render();settingsSheet()},
   hu:()=>{const i=+el.dataset.i;if(i>0){[S.habits[i-1],S.habits[i]]=[S.habits[i],S.habits[i-1]];save();render();settingsSheet()}},
   ah:()=>{const v=$('#nh').value.trim();if(!v)return;S.habits.push({id:uid(),name:v,icon:'⭐'});save();render();settingsSheet()},
-  export:()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='hayati-backup-'+k+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)},
-  copy:()=>{const t=JSON.stringify(S);const m=$('#msg');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>m.textContent='اتنسخ.').catch(()=>{$('#imp').value=t;$('#imp').select();m.textContent='النص ظهر في الخانة، انسخه بإيدك.'})},
+  export:()=>{if(window.HayatiBackup){window.HayatiBackup.save(backupText());return}const b=new Blob([backupText()],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='hayati-backup-'+k+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)},
+  copy:()=>{const t=backupText();const m=$('#msg');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>m.textContent='اتنسخ.').catch(()=>{$('#imp').value=t;$('#imp').select();m.textContent='النص ظهر في الخانة، انسخه بإيدك.'})},
   import:()=>doImport($('#imp').value)};
  if(A[a])A[a]();
 });
@@ -120,7 +160,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='file'){const f=e.target.files[0];if(f)f.text().then(doImport)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f1'){const b=document.querySelector('[data-act=save-add]');b&&b.click()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='today'&&!$('#sheet').classList.contains('show'))render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoRefreshLoc();if(view==='today'&&!$('#sheet').classList.contains('show'))render()}});
 setInterval(()=>{if(view==='today'&&!$('#sheet').classList.contains('show'))render()},30000);
-render();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();autoRefreshLoc();
+if(!window.HayatiBackup&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
