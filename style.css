@@ -117,3 +117,4 @@ header.top h1 small{white-space:nowrap}
 .pr div{padding:6px 0 4px}
 header.top{gap:7px}header.top h1{font-size:clamp(1.05em,5.2vw,1.55em);text-align:center}header.top .round{width:40px;height:40px;flex:0 0 40px}header.top .addtop{font-family:system-ui;color:white;background:var(--accent);font-size:1.65em;line-height:1;padding:0}.pc{padding:0;background:transparent}.pt .pc.sm.unlogged{border-color:#c49457;background:#f9ebd4}.pt .pc.sm:disabled{opacity:.36;cursor:default}.ptot{gap:5px;flex-wrap:wrap}.pt{font-size:clamp(.59em,3vw,.8em)}
 .pc.miss{border-color:#d9776b;background:#fbe4e0;color:#873c34;line-height:14px;font-size:14px;font-weight:800}.pc.miss::after{content:'×'}.ptot{font-size:.8em}
+.work-import-row{margin:0 0 10px}.wi-file{display:inline-flex;cursor:pointer}#wmsg{color:var(--mut);font-size:.9em}
