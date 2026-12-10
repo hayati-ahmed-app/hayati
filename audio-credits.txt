@@ -1,0 +1,9 @@
+Hayati / حياتي — prayer alert audio credits
+
+adhan.mp3: An excerpt (first phrase, trimmed, leveled, faded and transcoded to MP3) of “33937 ejaz215 call-to-prayer-from-the-prophet-s-mo.ogg” by ejaz215, recorded at Al-Masjid an-Nabawi, Madinah.
+Source: https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg
+License: https://creativecommons.org/licenses/by/3.0/
+
+adhan_fajr.mp3: An excerpt (first phrase, extracted from video, trimmed, leveled, faded and transcoded to MP3) of “Eid al-Fitr Fajr azan at Malmö Mosque - 19 August 2012” by Islamic Center Malmö, recited by Besim Azemi.
+Source: https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm
+License: https://creativecommons.org/licenses/by/3.0/
