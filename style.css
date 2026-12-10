@@ -91,3 +91,28 @@ header.top h1{font-weight:800}
 .hero .t>div:first-child{min-width:0}
 .hero .t{gap:12px}
 header.top h1 small{white-space:nowrap}
+
+/* compact + prayer tracking */
+.stats{gap:8px}.stat{padding:10px 8px;border-radius:18px}.stat b{font-size:1.25em}.stat span{font-size:.72em}.ic.big{width:32px;height:32px;font-size:1.1em;margin-bottom:4px;border-radius:10px}.stat .bar{margin-top:6px;height:5px}
+.chips{gap:7px}.chip{padding:7px 12px;gap:7px;font-size:.88em}.chip .c{width:20px;height:20px}
+.item{padding:9px 12px;gap:10px;border-radius:15px}.item .c{width:22px;height:22px}.item .ic{width:30px;height:30px;font-size:1.05em;border-radius:10px}
+.sec{margin:16px 4px 9px}.sec h3{font-size:1.05em}.sec .ic{width:30px;height:30px;font-size:1.05em}
+.pc{display:block;width:20px;height:20px;border-radius:50%;border:2px solid #6b5d52;margin:8px auto 0;cursor:pointer}
+.pr div.next .pc{border-color:#e2b768}
+.pc.on{background:#e2b768;border-color:#e2b768;position:relative}
+.pc.on::after{content:'';position:absolute;left:5px;top:3px;width:7px;height:4px;border:solid #2a211c;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.pcard{background:#fff;border-radius:20px;padding:12px;box-shadow:0 2px 10px #0000000a}
+.pnav{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}
+.pt{width:100%;border-collapse:collapse;text-align:center;font-size:.8em}
+.pt th{font-weight:600;color:var(--mut);padding:5px 2px}.pt td{padding:4px 2px}
+.pt tbody th{color:var(--ink);text-align:right;white-space:nowrap}
+.pt tr.tdy{background:#f8f3ec}
+.pt .pc.sm{width:18px;height:18px;margin:0 auto;border-color:#d9cbb8}
+.pt .pc.sm.on{background:var(--accent);border-color:var(--accent)}
+.pt .pc.sm.on::after{left:4px;top:2.5px;border-color:#fff}
+.pt .pc.sm.miss{border-color:#d9776b;background:#fbe4e0}
+.pt .sum{font-weight:700;color:var(--accent)}
+.ptot{display:flex;justify-content:space-around;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.9em}
+.hint{color:var(--mut);font-size:.75em;margin:6px 0 0}
+.pr div{padding:6px 0 4px}
+header.top{gap:7px}header.top h1{font-size:clamp(1.05em,5.2vw,1.55em);text-align:center}header.top .round{width:40px;height:40px;flex:0 0 40px}header.top .addtop{font-family:system-ui;color:white;background:var(--accent);font-size:1.65em;line-height:1;padding:0}.pc{padding:0;background:transparent}.pt .pc.sm.unlogged{border-color:#c49457;background:#f9ebd4}.pt .pc.sm:disabled{opacity:.36;cursor:default}.ptot{gap:5px;flex-wrap:wrap}.pt{font-size:clamp(.59em,3vw,.8em)}
