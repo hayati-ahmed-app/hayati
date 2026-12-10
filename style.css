@@ -118,3 +118,24 @@ header.top h1 small{white-space:nowrap}
 header.top{gap:7px}header.top h1{font-size:clamp(1.05em,5.2vw,1.55em);text-align:center}header.top .round{width:40px;height:40px;flex:0 0 40px}header.top .addtop{font-family:system-ui;color:white;background:var(--accent);font-size:1.65em;line-height:1;padding:0}.pc{padding:0;background:transparent}.pt .pc.sm.unlogged{border-color:#c49457;background:#f9ebd4}.pt .pc.sm:disabled{opacity:.36;cursor:default}.ptot{gap:5px;flex-wrap:wrap}.pt{font-size:clamp(.59em,3vw,.8em)}
 .pc.miss{border-color:#d9776b;background:#fbe4e0;color:#873c34;line-height:14px;font-size:14px;font-weight:800}.pc.miss::after{content:'×'}.ptot{font-size:.8em}
 .work-import-row{margin:0 0 10px}.wi-file{display:inline-flex;cursor:pointer}#wmsg{color:var(--mut);font-size:.9em}
+/* Local sky behind the prayer card; artwork is decorative and stays behind text. */
+.hero[data-sky]{position:relative;isolation:isolate;--sky-ink:#fff8eb;--sky-sub:#e7d9c9;--sky-rule:#fff3;--sky-gold:#ffe3a0;--sky-dial:#f5d497;--sky-pill:#fff2;--sky-check:#fff2; color:var(--sky-ink)}
+.hero.sky-morning{background:radial-gradient(ellipse at 10% 0,#af745d 0,transparent 48%),linear-gradient(148deg,#804e48 0,#63434c 42%,#292a43 100%)}
+.hero.sky-day{background:radial-gradient(ellipse at 8% 0,#9c763e 0,transparent 44%),linear-gradient(148deg,#595033 0,#354a54 44%,#243543 100%)}
+.hero.sky-night{background:radial-gradient(ellipse at 9% 0,#394b72 0,transparent 49%),linear-gradient(148deg,#263453 0,#1c2845 45%,#131d36 100%);--sky-sub:#e0e6f3;--sky-rule:#d6e1fc38;--sky-gold:#ffe3a3;--sky-dial:#f0d69d}
+.hero .sky-scene{position:absolute;inset:0 0 auto 0;height:175px;z-index:-1;pointer-events:none;overflow:hidden}
+.sky-scene svg{position:absolute;width:min(52%,210px);height:auto;left:0;top:-3px;opacity:.86}
+.sky-morning .sky-scene svg{top:13px;opacity:.83}
+.sky-night .sky-scene svg{opacity:.9}
+.hero[data-sky] .hi,.hero[data-sky] .hj,.hero[data-sky] .pr div,.hero[data-sky] .nx{color:var(--sky-sub)}
+.hero[data-sky] .dayno{background:#182030bb;border-color:var(--sky-dial);box-shadow:0 3px 18px #10182638}
+.hero[data-sky] .dayno b,.hero[data-sky] .pr div.next,.hero[data-sky] .pr div.next b,.hero[data-sky] .nx .gold{color:var(--sky-gold)}
+.hero[data-sky] .dayno span{color:var(--sky-sub)}
+.hero[data-sky] .pr{border-color:var(--sky-rule);background:#14203232}
+.hero[data-sky] .pr div.next{background:var(--sky-pill)}
+.hero[data-sky] .pr .pc:not(.on):not(.miss){border-color:#f8e9d088;background:var(--sky-check)}
+.hero[data-sky] .pr .next .pc:not(.on):not(.miss){border-color:var(--sky-gold)}
+.hero[data-sky] .nx{background:#111a2c59}
+.sky-scene svg{left:29%;width:min(40%,180px);top:0;mask-image:linear-gradient(90deg,#000 0 69%,transparent 100%)}
+.sky-morning .sky-scene svg{top:13px}
+@media(max-width:355px){.sky-scene svg{left:30%;width:38%}}
